@@ -1,10 +1,13 @@
-# Instagram 网页版去广告
+# Instagram 网页版去广告 + 去 "Use the app" 提示
 # 订阅地址：https://raw.githubusercontent.com/maimaobing/qx/refs/heads/main/ig_adblock.snippet
 
 hostname = www.instagram.com, instagram.com
 
-# 直接拦截纯广告请求接口
-^https?:\/\/(www\.)?instagram\.com\/api\/v1\/ads\/ url reject-dict
+# 1. 移除网页 CSP 限制，允许注入本地去广告脚本
+^https?:\/\/(www\.)?instagram\.com\/($|\?|reels|explore|p\/) url response-header (?i)(\r\n)content-security-policy:[^\r\n]* response-header $1x-csp-removed: 1
 
-# 过滤 GraphQL、信息流、快拍与 Reels 返回数据中的赞助广告
-^https?:\/\/(www\.)?instagram\.com\/(graphql\/query|api\/v1\/feed\/timeline|api\/v1\/feed\/reels_media|api\/v1\/clips\/) url script-response-body https://raw.githubusercontent.com/maimaobing/qx/refs/heads/main/ig_adblock.js
+# 2. 向网页 HTML 注入去广告与隐藏底部提示的脚本
+^https?:\/\/(www\.)?instagram\.com\/($|\?|reels|explore|p\/) url script-response-body https://raw.githubusercontent.com/maimaobing/qx/refs/heads/main/ig_adblock.js
+
+# 3. 拦截纯广告接口
+^https?:\/\/(www\.)?instagram\.com\/api\/v1\/ads\/ url reject-dict
