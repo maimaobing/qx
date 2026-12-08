@@ -6,8 +6,5 @@ hostname = www.instagram.com, instagram.com
 # 1. 禁止注册 Service Worker，防止本地缓存绕过 MitM
 ^https?:\/\/(www\.)?instagram\.com\/www-service-worker\.js url reject
 
-# 2. 拦截纯广告接口
-^https?:\/\/(www\.)?instagram\.com\/api\/v1\/ads\/ url reject-dict
-
-# 3. 统一处理网页 HTML（去 CSP + 注入去弹窗/首屏去广告脚本）与 GraphQL 广告过滤
-^https?:\/\/(www\.)?instagram\.com\/($|\?|reels|explore|p\/|graphql\/query|api\/graphql|api\/v1\/feed\/) url script-response-body https://raw.githubusercontent.com/maimaobing/qx/refs/heads/main/ig_adblock.js
+# 2. 仅对网页 HTML 注入前端去广告与隐藏提示脚本（不碰 GraphQL，确保正常翻页）
+^https?:\/\/(www\.)?instagram\.com\/($|\?|reels|explore|p\/) url script-response-body https://raw.githubusercontent.com/maimaobing/qx/refs/heads/main/ig_adblock.js
