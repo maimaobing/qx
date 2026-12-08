@@ -4,7 +4,7 @@
 hostname = x.com, api.x.com, api.twitter.com
 
 # 1. 拦截时间线、推文详情、搜索、探索及右侧栏热搜的 GraphQL 接口
-^https?:\/\/(api\.)?(x|twitter)\.com\/(i\/api\/)?graphql\/.+\/(HomeTimeline|HomeLatestTimeline|UserTweets|TweetDetail|SearchTimeline|ExploreSidebar|ExplorePage|GenericTimelineById) url script-response-body https://sub.791195.xyz:8443/rewrite/x_remove_ads.js
+^https?:\/\/(api\.)?(x|twitter)\.com\/(i\/api\/)?graphql\/.+\/(HomeTimeline|HomeLatestTimeline|UserTweets|TweetDetail|SearchTimeline|ExploreSidebar|ExplorePage|GenericTimelineById) url script-response-body https://raw.githubusercontent.com/maimaobing/qx/refs/heads/main/x_remove_ads.js
 
 # 2. 拦截旧版 v2 趋势/探索接口
 ^https?:\/\/(api\.)?(x|twitter)\.com\/(i\/api\/)?2\/guide\.json url script-response-body https://raw.githubusercontent.com/maimaobing/qx/refs/heads/main/x_remove_ads.js
