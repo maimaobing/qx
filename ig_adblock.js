@@ -1,79 +1,58 @@
 /**
- * Quantumult X - Instagram Web 去广告脚本
+ * Quantumult X - Instagram 移动端网页去广告 & 去 "Use the app" 横幅
  */
 
 let body = $response.body;
 
-if (!body) {
-  $done({});
-} else {
-  try {
-    // 兼容 Instagram GraphQL 的多行流式 JSON (NDJSON) 与标准 JSON
-    if (body.includes("\n")) {
-      const lines = body.split("\n");
-      const processed = lines.map((line) => {
-        if (!line.trim()) return line;
-        try {
-          const obj = JSON.parse(line);
-          cleanAds(obj);
-          return JSON.stringify(obj);
-        } catch (e) {
-          return line;
+if (body && body.includes("</body>")) {
+  const injectScript = `
+<script>
+(function() {
+  const AD_LABELS = new Set(["Ad", "Sponsored", "赞助", "广告"]);
+  const APP_PROMPTS = ["Use the app", "Open app", "使用应用", "打开应用"];
+
+  function hideAdsAndBanners() {
+    // 1. 隐藏信息流中的赞助广告帖子
+    document.querySelectorAll("article").forEach((article) => {
+      if (article.dataset.qxAdChecked === "1") return;
+      const spans = article.querySelectorAll("span, a");
+      for (const el of spans) {
+        if (el.children.length === 0 && AD_LABELS.has(el.textContent.trim())) {
+          article.style.setProperty("display", "none", "important");
+          article.dataset.qxAdChecked = "1";
+          break;
         }
-      });
-      body = processed.join("\n");
-    } else {
-      const obj = JSON.parse(body);
-      cleanAds(obj);
-      body = JSON.stringify(obj);
-    }
-  } catch (err) {
-    // 解析失败时原样返回，避免页面白屏
-  }
-
-  $done({ body });
-}
-
-function isAdItem(item) {
-  if (!item || typeof item !== "object") return false;
-
-  // GraphQL edges.node 广告特征
-  if (item.node) {
-    const n = item.node;
-    if (n.ad || n.ad_id || n.is_ad) return true;
-    if (n.media && (n.media.injected || n.media.ad_id || n.media.is_ad)) return true;
-    if (n.explore_story && n.explore_story.media && n.explore_story.media.injected) return true;
-  }
-
-  // v1 timeline / feed_items 广告特征
-  if (item.ad || item.ad_id || item.is_ad || item.injected) return true;
-  if (item.media_or_ad && (item.media_or_ad.injected || item.media_or_ad.ad_id)) return true;
-  if (item.media && (item.media.injected || item.media.ad_id)) return true;
-
-  return false;
-}
-
-function cleanAds(data) {
-  if (!data || typeof data !== "object") return;
-
-  if (Array.isArray(data)) {
-    for (let i = data.length - 1; i >= 0; i--) {
-      if (isAdItem(data[i])) {
-        data.splice(i, 1);
-      } else {
-        cleanAds(data[i]);
       }
-    }
-    return;
+    });
+
+    // 2. 隐藏底部的 "Use the app" 提示栏
+    document.querySelectorAll("a, button, span, div").forEach((el) => {
+      if (el.children.length > 0) return;
+      const text = el.textContent.trim();
+      if (!APP_PROMPTS.includes(text)) return;
+
+      // 向上查找包含该提示和关闭按钮的横幅容器
+      let container = el.parentElement;
+      for (let i = 0; i < 5 && container; i++) {
+        const rect = container.getBoundingClientRect();
+        if (rect.height > 25 && rect.height < 90 && rect.width > 200) {
+          container.style.setProperty("display", "none", "important");
+          break;
+        }
+        container = container.parentElement;
+      }
+    });
   }
 
-  for (const key of Object.keys(data)) {
-    const val = data[key];
-    if (Array.isArray(val) && (key === "edges" || key === "feed_items" || key === "items" || key === "reels")) {
-      data[key] = val.filter((item) => !isAdItem(item));
-      data[key].forEach((item) => cleanAds(item));
-    } else if (val && typeof val === "object") {
-      cleanAds(val);
-    }
-  }
+  hideAdsAndBanners();
+  const observer = new MutationObserver(hideAdsAndBanners);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+`;
+
+  body = body.replace("</body>", injectScript + "</body>");
+  $done({ body });
+} else {
+  $done({});
 }
