@@ -1,0 +1,10 @@
+# Instagram 网页版去广告
+# 订阅地址：https://raw.githubusercontent.com/maimaobing/qx/refs/heads/main/ig_adblock.snippet
+
+hostname = www.instagram.com, instagram.com
+
+# 直接拦截纯广告请求接口
+^https?:\/\/(www\.)?instagram\.com\/api\/v1\/ads\/ url reject-dict
+
+# 过滤 GraphQL、信息流、快拍与 Reels 返回数据中的赞助广告
+^https?:\/\/(www\.)?instagram\.com\/(graphql\/query|api\/v1\/feed\/timeline|api\/v1\/feed\/reels_media|api\/v1\/clips\/) url script-response-body https://raw.githubusercontent.com/maimaobing/qx/refs/heads/main/ig_adblock.js
